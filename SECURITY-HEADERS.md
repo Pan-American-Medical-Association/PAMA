@@ -1,6 +1,9 @@
 # Security headers, bot protection and DNS (Cloudflare)
 
-GitHub Pages cannot send security headers, so Cloudflare adds them to every response.
+GitHub Pages cannot send security headers. Cloudflare can add them, **but only for traffic it proxies**.
+As of Dec 4, 2026 every pan-american.org record is **DNS only** (grey cloud): visitors reach GitHub Pages
+directly, so sections 1 and 2 have no effect until the apex A records and the `www` CNAME are switched to
+**Proxied** with SSL/TLS mode **Full (strict)**. That is a separate decision (see the bottom of this file).
 This file is the record of what is set in the Cloudflare dashboard for **pan-american.org**.
 Change Cloudflare first, then update this file in the same pull request.
 
@@ -39,16 +42,27 @@ and a translated page, rename the header to `Content-Security-Policy` to enforce
 Security → Bots → **Bot Fight Mode: On**. After turning it on, test Donate, Contact form, Ask PAMA and the
 member portal sign-in.
 
-## 3. DNS records (DNS → Records)
+## 3. DNS records (DNS → Records) — status Dec 4, 2026
 
-| Type | Name | Content | Why |
+| Type | Name | Content | Status |
 |---|---|---|---|
-| CAA | `pan-american.org` | `0 issue "letsencrypt.org"` | GitHub Pages certificates |
-| CAA | `pan-american.org` | `0 issue "pki.goog"` | Cloudflare edge certificates (Google Trust Services) |
-| CAA | `pan-american.org` | `0 issue "ssl.com"` | Cloudflare backup certificate authority |
-| CAA | `pan-american.org` | `0 iodef "mailto:admin@pan-american.org"` | Report refused certificate requests |
-| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:admin@pan-american.org` | Stop others sending mail as @pan-american.org. Move to `p=quarantine` after 2–3 clean weeks. |
+| CAA | `pan-american.org` | `0 issue "letsencrypt.org"` | **Set** (GitHub Pages certificates) |
+| CAA | `pan-american.org` | `0 issue "pki.goog"` | **Set** (Google Trust Services: `chart.` subdomain on Google hosting, and Cloudflare) |
+| CAA | `pan-american.org` | `0 iodef "mailto:admin@pan-american.org"` | Optional, not set: emails reports of refused certificate requests |
+| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:admin@pan-american.org` | **Set** Dec 4. Move to `p=quarantine` after 2–3 weeks of clean reports. |
 
-CAA limits which companies may issue HTTPS certificates for the domain. Cloudflare's Universal SSL uses
-Let's Encrypt, Google Trust Services and SSL.com, and GitHub Pages uses Let's Encrypt. Do not add a CAA
-record that leaves one of these out, or certificate renewal fails.
+CAA limits which companies may issue HTTPS certificates for the domain. When Cloudflare proxies a host it
+adds its own certificate authorities automatically, so no extra record is needed for that. Do not remove
+`letsencrypt.org` while the site is on GitHub Pages, or certificate renewal fails.
+
+Leftover from Squarespace: `_domainconnect` CNAME → `_domainconnect.domains.squarespace.com`. It lets
+Squarespace offer automatic DNS changes. Delete it once the Squarespace account is closed.
+
+## 4. Turning on the Cloudflare proxy (decision for the owner)
+
+Needed for sections 1 and 2. Steps: SSL/TLS → Overview → **Full (strict)** first; then set the four apex
+`A` records and `www` CNAME to **Proxied**; then check https://www.pan-american.org and http:// redirects.
+Risk: GitHub Pages renews its own certificate through Let's Encrypt; while proxied, renewal can fail
+silently. Full (strict) keeps working until that certificate expires (~90 days), so check
+Settings → Pages in GitHub after 60 days, or switch to **Full** (not strict) to avoid the dependency.
+To undo: set the records back to DNS only.
