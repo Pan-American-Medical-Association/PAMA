@@ -1070,3 +1070,35 @@ function testContact() {
   }) } };
   console.log(doPost(e).getContent());
 }
+
+/**
+ * Run this after setting PAYPAL_RECEIVER_EMAIL (or PAYPAL_MERCHANT_ID) in
+ * Project Settings → Script properties. It checks the membership payment rules
+ * with three made-up notifications. Nothing is written, emailed or granted.
+ */
+function testPayPalSetup() {
+  const props = PropertiesService.getScriptProperties();
+  const email = String(props.getProperty('PAYPAL_RECEIVER_EMAIL') || '').trim();
+  const id = String(props.getProperty('PAYPAL_MERCHANT_ID') || '').trim();
+  if (!email && !id) {
+    console.log('NOT SET UP: add PAYPAL_RECEIVER_EMAIL (the email you sign in to PayPal with) in Project Settings → Script properties, then run this again.');
+    return;
+  }
+  console.log('Receiver on file: ' + (email ? email.replace(/^(.).*(@.*)$/, '$1***$2') : 'merchant ID ' + id.slice(0, 4) + '…'));
+  const base = { txn_type: 'subscr_payment', payment_status: 'Completed', mc_currency: 'USD', item_name: 'PAMA Membership' };
+  const own = email ? { receiver_email: email } : { receiver_id: id };
+  const cases = [
+    ['Real dues paid to PAMA ($5)', Object.assign({}, base, own, { mc_gross: '5.00' }), true],
+    ['Payment to someone else\'s PayPal', Object.assign({}, base, { receiver_email: 'attacker@example.com', receiver_id: 'XXXX' }, { mc_gross: '5.00' }), false],
+    ['$1 payment to PAMA (below dues)', Object.assign({}, base, own, { mc_gross: '1.00' }), false]
+  ];
+  let allOk = true;
+  cases.forEach(function (c) {
+    const problem = paymentProblem_(c[1]);
+    const accepted = !problem;
+    const ok = accepted === c[2];
+    if (!ok) allOk = false;
+    console.log((ok ? 'PASS  ' : 'FAIL  ') + c[0] + ' → ' + (accepted ? 'membership granted' : 'held: ' + problem));
+  });
+  console.log(allOk ? 'All checks passed. Fake or underpaid membership payments will be held.' : 'A check failed. Send this log to your web admin before redeploying.');
+}
