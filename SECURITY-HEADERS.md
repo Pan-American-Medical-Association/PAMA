@@ -66,11 +66,17 @@ silently. Full (strict) keeps working until that certificate expires (~90 days),
 Settings → Pages in GitHub after 60 days, or switch to **Full** (not strict) to avoid the dependency.
 To undo: set the records back to DNS only.
 
-## 5. Cloudflare Zaraz (tag manager) — needs a decision
+## 5. Third-party tracking injected by Cloudflare
 
-Zaraz runs only on proxied traffic, so it switched back on when the records were proxied on Dec 4, 2026.
-Configured tools (from the Squarespace period): **TikTok pixel, Google Ads, Pinterest tag, and Google
-Analytics 4 `G-9LFSWGRWF2`**. The site's own pages already load the same GA4 property, so with Zaraz on,
-every page view is counted twice. The ad pixels send visitor data to TikTok, Pinterest and Google Ads,
-which the privacy policy does not mention, and there is no consent banner.
-Decide per tool in Cloudflare → Zaraz → Tools (or turn Zaraz off). Not added to the CSP on purpose.
+Both of these run only on proxied traffic, so they switched back on when the records were proxied on Dec 4, 2026.
+
+- **Zaraz** (Tag setup): TikTok, Google Ads, Pinterest and a second copy of GA4 `G-9LFSWGRWF2` (double
+  counting). **Turned off Dec 4, 2026:** all four tools disabled and Settings → Auto-inject script off.
+- **Google tag gateway** (Web tag management → Google Tag Gateway): serves Google Tag Manager container
+  `GTM-NBMRSBCD` from `/metrics`. That container loads the TikTok pixel, Pinterest tag (2614104733124) and
+  Google Ads (AW-11549804552). Status Dec 4: **still on**, waiting for the owner to switch off
+  "Turn on Google tag gateway" and Save.
+
+The ad pixels send visitor data to TikTok, Pinterest and Google Ads; the privacy policy does not mention
+them and there is no consent banner. Re-add only deliberately (for example Google Ads conversion tracking for
+Ad Grants), with a privacy-policy update. They are not in the CSP on purpose.
