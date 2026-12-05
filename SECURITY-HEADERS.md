@@ -55,8 +55,7 @@ CAA limits which companies may issue HTTPS certificates for the domain. When Clo
 adds its own certificate authorities automatically, so no extra record is needed for that. Do not remove
 `letsencrypt.org` while the site is on GitHub Pages, or certificate renewal fails.
 
-Leftover from Squarespace: `_domainconnect` CNAME → `_domainconnect.domains.squarespace.com`. It lets
-Squarespace offer automatic DNS changes. Delete it once the Squarespace account is closed.
+Squarespace's `_domainconnect` CNAME (which let Squarespace offer automatic DNS changes) was deleted Dec 4, 2026.
 
 ## 4. Turning on the Cloudflare proxy (decision for the owner)
 
