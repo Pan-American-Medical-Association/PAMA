@@ -1,9 +1,8 @@
 # Security headers, bot protection and DNS (Cloudflare)
 
 GitHub Pages cannot send security headers. Cloudflare can add them, **but only for traffic it proxies**.
-As of Dec 4, 2026 every pan-american.org record is **DNS only** (grey cloud): visitors reach GitHub Pages
-directly, so sections 1 and 2 have no effect until the apex A records and the `www` CNAME are switched to
-**Proxied** with SSL/TLS mode **Full (strict)**. That is a separate decision (see the bottom of this file).
+Since Dec 4, 2026 the four apex `A` records and the `www` CNAME are **Proxied** (orange cloud), SSL/TLS mode
+**Full**. Sections 1 and 2 are live. Undo: set those five records back to DNS only.
 This file is the record of what is set in the Cloudflare dashboard for **pan-american.org**.
 Change Cloudflare first, then update this file in the same pull request.
 
@@ -20,10 +19,11 @@ Rule name: **PAMA security headers** · When: *All incoming requests* · Action:
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=()` |
 | `Content-Security-Policy-Report-Only` | see below |
 
-Content-Security-Policy (one line in Cloudflare):
+Content-Security-Policy (one line in Cloudflare). **Live since Dec 4 without `https://analytics.google.com` and
+`https://www.google.com`**; Google Analytics 4 also sends to those two hosts, so add them before enforcing:
 
 ```
-default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.google-analytics.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://cloudflareinsights.com; frame-src 'none'; frame-ancestors 'self'; form-action 'self' https://www.paypal.com https://script.google.com; base-uri 'self'; object-src 'none'; upgrade-insecure-requests
+default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.google-analytics.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.google.com https://www.googletagmanager.com https://cloudflareinsights.com; frame-src 'none'; frame-ancestors 'self'; form-action 'self' https://www.paypal.com https://script.google.com; base-uri 'self'; object-src 'none'; upgrade-insecure-requests
 ```
 
 **Why these sources:** Google Analytics (googletagmanager / google-analytics), Google Fonts, the Apps Script
@@ -39,7 +39,7 @@ and a translated page, rename the header to `Content-Security-Policy` to enforce
 
 ## 2. Bot protection
 
-Security → Bots → **Bot Fight Mode: On**. After turning it on, test Donate, Contact form, Ask PAMA and the
+Security → Settings → Bot traffic → **Bot fight mode: On** (turned on Dec 4, 2026). After turning it on, test Donate, Contact form, Ask PAMA and the
 member portal sign-in.
 
 ## 3. DNS records (DNS → Records) — status Dec 4, 2026
@@ -65,3 +65,12 @@ Risk: GitHub Pages renews its own certificate through Let's Encrypt; while proxi
 silently. Full (strict) keeps working until that certificate expires (~90 days), so check
 Settings → Pages in GitHub after 60 days, or switch to **Full** (not strict) to avoid the dependency.
 To undo: set the records back to DNS only.
+
+## 5. Cloudflare Zaraz (tag manager) — needs a decision
+
+Zaraz runs only on proxied traffic, so it switched back on when the records were proxied on Dec 4, 2026.
+Configured tools (from the Squarespace period): **TikTok pixel, Google Ads, Pinterest tag, and Google
+Analytics 4 `G-9LFSWGRWF2`**. The site's own pages already load the same GA4 property, so with Zaraz on,
+every page view is counted twice. The ad pixels send visitor data to TikTok, Pinterest and Google Ads,
+which the privacy policy does not mention, and there is no consent banner.
+Decide per tool in Cloudflare → Zaraz → Tools (or turn Zaraz off). Not added to the CSP on purpose.
