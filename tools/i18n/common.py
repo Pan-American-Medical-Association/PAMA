@@ -4,6 +4,26 @@ from bs4 import BeautifulSoup, NavigableString, Comment, Doctype
 
 PAGES = ['', 'about/', 'programs/', 'donate/', 'member/', 'contact/', 'coalition/', 'guatemala/', 'philly-for-cuba/', 'ask/']
 LANGS = {'es': 'Español', 'pt': 'Português', 'fr': 'Français', 'it': 'Italiano', 'zh': '中文', 'ru': 'Русский', 'de': 'Deutsch', 'pl': 'Polski'}
+# Pages published in only some languages (e.g. single blog posts): page -> list of language codes.
+PARTIAL = {'blog/collecting-medical-supplies-from-your-local-hospital/': ['es']}
+ALL_PAGES = PAGES + list(PARTIAL)
+JSONLD_KEYS = ('headline', 'description', 'name', 'text', 'keywords')
+
+def langs_for(page):
+    return PARTIAL.get(page, list(LANGS))
+
+def jsonld_strings(obj):
+    """Yield every translatable string value in a JSON-LD object."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in JSONLD_KEYS and isinstance(v, str):
+                yield v
+            else:
+                yield from jsonld_strings(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from jsonld_strings(v)
+
 HREFLANG = {'zh': 'zh-Hans'}  # BCP-47 tags where they differ from the folder name
 INLINE = {'a', 'abbr', 'b', 'br', 'cite', 'code', 'em', 'i', 'small', 'span', 'strong', 'sub', 'sup',
           'time', 'mark', 'u', 'q', 's', 'wbr', 'img', 'input', 'picture', 'source'}

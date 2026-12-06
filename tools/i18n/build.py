@@ -70,6 +70,19 @@ def localize(page, lang):
             el.string = t
         else:
             el[a] = t
+    # Structured data: translate known strings and point page URLs at this language.
+    for sc in (soup.find_all('script', type='application/ld+json') if page in PARTIAL else []):
+        def walk(o):
+            if isinstance(o, dict):
+                return {k: (tr.get(sid(v.strip()), v) if k in JSONLD_KEYS and isinstance(v, str) else walk(v)) for k, v in o.items()}
+            if isinstance(o, list):
+                return [walk(v) for v in o]
+            if isinstance(o, str) and page and o.startswith(SITE + page):
+                return SITE + lang + '/' + o[len(SITE):]
+            return o
+        data = walk(json.loads(sc.string))
+        missing.update(v[:80] for v in jsonld_strings(json.loads(sc.string)) if sid(v.strip()) not in tr)
+        sc.string = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
     soup.html['lang'] = HREFLANG.get(lang, lang)
     # Rewrite relative URLs for the deeper location, pointing to translated pages where they exist.
     base_dir = page
@@ -98,13 +111,13 @@ def localize(page, lang):
 
 def fix_url(v, base_dir, new_dir, lang):
     target, extra = resolve(base_dir, v)
-    if target in PAGES:
+    if target in ALL_PAGES and lang in langs_for(target):
         target = lang + '/' + target
     return rel(new_dir, target) + extra
 
 def alternates(page):
     tags = ['<link rel="alternate" hreflang="en" href="%s%s">' % (SITE, page)]
-    tags += ['<link rel="alternate" hreflang="%s" href="%s%s/%s">' % (HREFLANG.get(l, l), SITE, l, page) for l in LANGS]
+    tags += ['<link rel="alternate" hreflang="%s" href="%s%s/%s">' % (HREFLANG.get(l, l), SITE, l, page) for l in langs_for(page)]
     tags.append('<link rel="alternate" hreflang="x-default" href="%s%s">' % (SITE, page))
     return '\n'.join(tags)
 
@@ -119,7 +132,7 @@ def switcher(cur_dir, cur_lang, page):
         if code == 'en':
             target = page if page is not None else (cur_dir[len(cur_lang) + 1:] if cur_lang != 'en' else cur_dir)
         else:
-            target = code + '/' + (page if page is not None else '')
+            target = code + '/' + (page if page is not None and code in langs_for(page) else '')
         cur = ' aria-current="true"' if code == cur_lang else ''
         tag = HREFLANG.get(code, code)
         items.append('<li><a href="%s" hreflang="%s" lang="%s"%s>%s</a></li>' % (rel(cur_dir, target), tag, tag, cur, LABEL[code]))
@@ -132,8 +145,8 @@ def add_switcher(html, cur_dir, cur_lang, page):
     return re.sub(r'(<li><a class="nav-login")', switcher(cur_dir, cur_lang, page) + r'\1', html, count=1)
 
 def main():
-    for lang in LANGS:
-        for p in PAGES:
+    for p in ALL_PAGES:
+        for lang in langs_for(p):
             localize(p, lang)
     # Language menu + hreflang on every page (English pages edited as text to keep diffs small).
     for dirpath, _, files in os.walk(ROOT):
@@ -147,7 +160,7 @@ def main():
             continue
         lang = d.split('/')[0] if d.split('/')[0] in LANGS else 'en'
         eng = d[len(lang) + 1:] if lang != 'en' else d
-        page = eng if eng in PAGES else None
+        page = eng if eng in ALL_PAGES else None
         html = add_switcher(html, d, lang, page)
         if page is not None:
             html = add_lang_head(html, page)
