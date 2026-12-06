@@ -7,7 +7,8 @@
  *  1. Receives every form on pan-american.org (Contact Us, Volunteer, Work Application,
  *     Membership Application, Newsletter) and adds a row to the matching tab.
  *  2. Emails admin@ and info@ about each submission and sends the person a confirmation.
- *  3. Adds people who opted in to donors@pan-american.org.
+ *  3. Adds people who opted in to donors@pan-american.org, but only after they confirm by
+ *     clicking the button in their confirmation email (double opt-in, see "Donors list" below).
  *  4. Receives PayPal Instant Payment Notifications (IPN) for memberships, records them on the
  *     Members tab, and adds/removes people from members@pan-american.org.
  *
@@ -602,7 +603,9 @@ const FORMS = {
 /*  Web entry points                                                  */
 /* ------------------------------------------------------------------ */
 
-function doGet() {
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.optin) return optinPage_(String(p.optin));
   return json_({ ok: true, service: 'PAMA website forms', time: new Date().toISOString() });
 }
 
@@ -628,7 +631,9 @@ function doPost(e) {
       data.submitted_at = new Date();
       data.donors_group = '';
       if (String(data.updates_opt_in || '').toLowerCase() === 'yes') {
-        data.donors_group = addToGroup_(CONFIG.DONORS_GROUP, data.email);
+        // Not added yet: the person must confirm from their own inbox first (double opt-in).
+        data.donors_group = OPTIN_PENDING;
+        data.optin_link = optinLink_(data.email, data.form_type);
       }
       data.status = 'New';
       appendRow_(form, data);
@@ -637,7 +642,7 @@ function doPost(e) {
     }
 
     notifyTeam_(form, data);
-    if (CONFIG.SEND_CONFIRMATION) confirmToSender_(form, data);
+    if (CONFIG.SEND_CONFIRMATION || data.optin_link) confirmToSender_(form, data);
     return json_({ ok: true });
   } catch (err) {
     logError_('doPost', err, e && e.postData ? e.postData.contents : '');
@@ -752,14 +757,21 @@ function confirmToSender_(form, data) {
     volunteer: 'Thank you for applying to volunteer with PAMA. Our volunteer coordinator will review your application and contact you about next steps.',
     work_application: 'Thank you for applying to join PAMA’s team. We review applications on a rolling basis and will contact you if you are selected for an interview.',
     membership: 'Thank you for completing your PAMA member profile. If you haven’t paid your dues yet, you can join anytime at https://www.pan-american.org/member/ — please use this same email address in PayPal.',
-    newsletter: 'You’re subscribed. Expect field reports, shipment updates and ways to get involved.'
+    newsletter: 'Thank you for signing up for PAMA’s field reports, shipment updates and ways to get involved.'
   };
+  const optin = data.optin_link
+    ? '<p><strong>One more step:</strong> please confirm that you want PAMA news and updates by email.</p>' +
+      '<p><a href="' + esc_(data.optin_link) + '" style="display:inline-block;background:#0d3b3e;color:#ffffff;' +
+      'padding:10px 18px;border-radius:6px;text-decoration:none;font-family:Arial,sans-serif">Confirm my subscription</a></p>' +
+      '<p style="font-size:13px;color:#4a5a58">If you didn’t ask for this, ignore this email and you won’t be added. ' +
+      'The link works for ' + OPTIN_DAYS + ' days.</p>'
+    : '';
   MailApp.sendEmail({
     to: data.email,
     replyTo: CONFIG.REPLY_TO,
     name: CONFIG.ORG_NAME,
     subject: 'We received your ' + form.title.toLowerCase() + ' — ' + CONFIG.ORG_NAME,
-    htmlBody: '<p>Hello ' + esc_(data.first_name) + ',</p><p>' + lines[data.form_type] + '</p>' +
+    htmlBody: '<p>Hello ' + esc_(data.first_name) + ',</p><p>' + lines[data.form_type] + '</p>' + optin +
       '<p>Together with our partners, we strengthen health systems across the Americas.</p>' +
       '<p>— ' + CONFIG.ORG_NAME + '<br><a href="https://www.pan-american.org">pan-american.org</a></p>'
   });
@@ -791,6 +803,118 @@ function removeFromGroup_(group, email) {
     logError_('removeFromGroup_ ' + group, err, email);
     return 'Error: ' + m.slice(0, 120);
   }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Donors list: double opt-in                                        */
+/* ------------------------------------------------------------------ */
+// Form sign-ups are only added to donors@ after the person clicks "Confirm" on a page reached from
+// the link in their own inbox. The link carries an HMAC-signed token (secret in Script Properties,
+// OPTIN_SECRET, created automatically on first use) that expires after OPTIN_DAYS. The page needs
+// a button click, so email link scanners that open the link do not confirm anyone.
+
+const OPTIN_DAYS = 14;
+const OPTIN_PENDING = 'Pending email confirmation';
+
+function optinSecret_() {
+  const props = PropertiesService.getScriptProperties();
+  let s = props.getProperty('OPTIN_SECRET');
+  if (!s) {
+    s = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty('OPTIN_SECRET', s);
+  }
+  return s;
+}
+
+function optinSign_(payload) {
+  return Utilities.base64EncodeWebSafe(
+    Utilities.computeHmacSha256Signature(payload, optinSecret_())).replace(/=+$/, '');
+}
+
+function optinLink_(email, formType) {
+  const exp = Date.now() + OPTIN_DAYS * 24 * 3600 * 1000;
+  const payload = Utilities.base64EncodeWebSafe(String(email).toLowerCase()).replace(/=+$/, '') +
+    '.' + String(formType).replace(/[^a-z_]/g, '') + '.' + exp;
+  return ScriptApp.getService().getUrl() + '?optin=' + encodeURIComponent(payload + '.' + optinSign_(payload));
+}
+
+/** Returns {email, formType} for a valid, unexpired token, otherwise null. */
+function optinVerify_(token) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 4 || token.length > 600) return null;
+  const payload = parts.slice(0, 3).join('.');
+  const want = optinSign_(payload), got = parts[3];
+  if (want.length !== got.length) return null;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ got.charCodeAt(i);
+  if (diff !== 0) return null;
+  if (!(Number(parts[2]) > Date.now())) return null;
+  let email;
+  try {
+    email = Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0] + '==='.slice((parts[0].length + 3) % 4))).getDataAsString();
+  } catch (x) { return null; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !FORMS[parts[1]]) return null;
+  return { email: email.toLowerCase(), formType: parts[1] };
+}
+
+function optinPage_(token) {
+  const ok = !!optinVerify_(token);
+  const html =
+    '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<style>body{font-family:Arial,sans-serif;background:#f6f1e4;color:#1c2b2a;margin:0;padding:40px 16px}' +
+    '.card{max-width:460px;margin:auto;background:#fff;border-radius:10px;padding:28px}' +
+    'h1{font-family:Georgia,serif;color:#0d3b3e;font-size:24px}' +
+    'button{background:#0d3b3e;color:#fff;border:0;border-radius:6px;padding:12px 20px;font-size:16px;cursor:pointer}' +
+    'a{color:#0d3b3e}</style></head><body><div class="card">' +
+    (ok
+      ? '<h1>Confirm your subscription</h1><p>Click the button to receive PAMA news and updates by email. ' +
+        'You can unsubscribe at any time.</p><p><button id="b" type="button">Confirm my subscription</button></p>' +
+        '<p id="m" role="status"></p>'
+      : '<h1>This link has expired</h1><p>Confirmation links work for ' + OPTIN_DAYS + ' days. You can sign up again at ' +
+        '<a href="https://www.pan-american.org/newsletter/" target="_top">pan-american.org/newsletter</a>.</p>') +
+    '<p><a href="https://www.pan-american.org" target="_top">Back to pan-american.org</a></p></div>' +
+    (ok
+      ? '<script>var t=' + JSON.stringify(String(token)).replace(/</g, '\\u003c') + ';' +
+        'document.getElementById("b").onclick=function(){var b=this;b.disabled=true;b.textContent="Confirming…";' +
+        'google.script.run.withSuccessHandler(function(r){document.getElementById("m").textContent=r.message;' +
+        'b.style.display=r.ok?"none":"";b.disabled=false;b.textContent="Confirm my subscription";})' +
+        '.withFailureHandler(function(){document.getElementById("m").textContent="Something went wrong. Please try again.";' +
+        'b.disabled=false;b.textContent="Confirm my subscription";}).confirmDonorsOptIn(t);};</script>'
+      : '') +
+    '</body></html>';
+  return HtmlService.createHtmlOutput(html).setTitle('PAMA email updates');
+}
+
+/** Called from the confirmation page. Public by design; the signed token is the only key. */
+function confirmDonorsOptIn(token) {
+  const t = optinVerify_(token);
+  if (!t) return { ok: false, message: 'This link is not valid or has expired.' };
+  if (!formRateOk_('optin:' + t.email)) return { ok: false, message: 'Please try again in an hour.' };
+  const result = addToGroup_(CONFIG.DONORS_GROUP, t.email);
+  if (/^Error/.test(result)) return { ok: false, message: 'We could not confirm right now. Please try again later.' };
+  markOptinConfirmed_(t, result);
+  return { ok: true, message: 'Thank you, you’re subscribed. You can unsubscribe at any time.' };
+}
+
+/** Updates the person's latest pending row so the sheet shows who confirmed. */
+function markOptinConfirmed_(t, result) {
+  try {
+    const form = FORMS[t.formType];
+    const sh = SpreadsheetApp.getActive().getSheetByName(form.sheet);
+    if (!sh) return;
+    const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    const label = function (key) { return (form.columns.filter(function (c) { return c.key === key; })[0] || {}).label; };
+    const cE = headers.indexOf(label('email')), cG = headers.indexOf(label('donors_group'));
+    if (cE < 0 || cG < 0 || sh.getLastRow() < 2) return;
+    const vals = sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues();
+    for (let i = vals.length - 1; i >= 0; i--) {
+      if (String(vals[i][cE]).toLowerCase() === t.email && vals[i][cG] === OPTIN_PENDING) {
+        sh.getRange(i + 2, cG + 1).setValue(result + ' (confirmed ' +
+          Utilities.formatDate(new Date(), 'America/Denver', 'yyyy-MM-dd') + ')');
+        return;
+      }
+    }
+  } catch (err) { logError_('markOptinConfirmed_', err, t.email); }
 }
 
 /* ------------------------------------------------------------------ */
