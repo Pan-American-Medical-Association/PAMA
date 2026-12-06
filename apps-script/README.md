@@ -130,3 +130,10 @@ The **Chat Log** tab gets a **Research searches** column so you can watch usage.
 **One-time setup:** after pasting the current Chat.gs, select **chatSetupTrigger** and click **Run**. Google will ask to approve permissions for triggers and Sheets.
 
 **Answer language:** the assistant replies in the language the visitor writes in (any of the site's 9 languages), translating from the Spanish books as needed.
+
+### Donors list sign-ups (double opt-in)
+
+People who tick "Send me PAMA news" (Contact, Volunteer, Work application, Membership) or sign up on the Newsletter page are **not** added to donors@ right away. Their confirmation email has a **Confirm my subscription** button; they are added only after they click it and then click Confirm on the page that opens.
+- The sheet's **Added to Donors group** column shows `Pending email confirmation`, then `Added (confirmed YYYY-MM-DD)`.
+- Links are signed with `OPTIN_SECRET` in Script Properties (created automatically the first time) and expire after 14 days. Never share or paste that value anywhere.
+- Changing `OPTIN_SECRET` cancels every link that hasn't been clicked yet.
