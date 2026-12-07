@@ -1088,17 +1088,34 @@ function handlePayPal_(e) {
   let action = '';
   try {
     if (!verified) action = 'Ignored: not verified by PayPal';
-    else if (p.txn_id && alreadyLogged_(p.txn_id, p.txn_type)) action = 'Duplicate notification';
+    else if (p.txn_id && alreadyLogged_(p.txn_id, p.txn_type, p.payment_status)) action = 'Duplicate notification';
     else action = applyMembership_(p);
     logPayPal_(p, verified, action, raw);
   } finally { lock.releaseLock(); }
   return json_({ ok: true });
 }
 
+/**
+ * Only payments whose item name says "Membership" grant access. Monthly donations
+ * (e.g. "General Donations", "Infant / Maternal Health") are PayPal subscriptions too,
+ * so being a subscription is not enough. A notice with no item name still counts when it
+ * only ENDS access (cancel, expiry, refund) for a subscription already on the Members tab.
+ */
 function isMembershipPayment_(p) {
   const name = String(p.item_name || p.product_name || p.transaction_subject || p.item_name1 || '').toLowerCase();
   if (CONFIG.MEMBERSHIP_KEYWORDS.some(function (k) { return name.indexOf(k) !== -1; })) return true;
-  return /^subscr_|^recurring_payment/.test(String(p.txn_type || ''));
+  if (name) return false;
+  const t = String(p.txn_type || ''), status = String(p.payment_status || '');
+  const endsAccess = /cancel|eot|expired|suspended/.test(t) || status === 'Refunded' || status === 'Reversed';
+  const subscr = String(p.subscr_id || p.recurring_payment_id || '');
+  return endsAccess && !!subscr && knownSubscription_(subscr);
+}
+
+function knownSubscription_(subscr) {
+  const sh = membersSheet_();
+  if (!sh || sh.getLastRow() < 2) return false;
+  return sh.getRange(2, 11, sh.getLastRow() - 1, 1).getValues()
+    .some(function (r) { return String(r[0]) === subscr; });
 }
 
 /**
@@ -1236,11 +1253,19 @@ function welcomeMember_(m) {
   });
 }
 
-function alreadyLogged_(txnId, txnType) {
+/**
+ * True when this exact notice was already handled. The payment status is part of the match,
+ * so a payment that arrives as "Pending" and later as "Completed" is processed both times
+ * (the Completed notice is the one that records the payment and extends access).
+ */
+function alreadyLogged_(txnId, txnType, status) {
   const sh = SpreadsheetApp.getActive().getSheetByName('PayPal Log');
   if (sh.getLastRow() < 2) return false;
   const vals = sh.getRange(2, 3, sh.getLastRow() - 1, 9).getValues(); // C..K
-  return vals.some(function (r) { return String(r[8]) === String(txnId) && String(r[0]) === String(txnType); });
+  return vals.some(function (r) {
+    return String(r[8]) === String(txnId) && String(r[0]) === String(txnType) &&
+      String(r[1]) === String(status || '');
+  });
 }
 
 function logPayPal_(p, verified, action, raw) {
