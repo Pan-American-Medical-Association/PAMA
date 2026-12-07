@@ -1027,36 +1027,54 @@ function spamCheck_(data) {
 }
 
 /**
- * Installable onEdit trigger (created by setup()). When a team member sets Status to "Approved"
- * on a row whose donors column says "Held: spam check", the person is sent the normal opt-in email.
- * Only a real sheet edit can run this: calls from the web (google.script.run) pass plain data,
- * never a Range, so they are ignored.
+ * Releases held opt-ins. A row is released when its Status is "Approved" and its donors
+ * column says "Held: spam check": the person is emailed the normal opt-in link and the
+ * column changes to "Pending email confirmation". Runs two ways:
+ *  - onSubmissionsEdit: right away, when someone types "Approved" in the sheet.
+ *  - releaseApprovedOptins: every 15 minutes, which also catches rows set to "Approved"
+ *    by Claude or another tool (edits made through the Sheets API don't fire onEdit).
+ * Both are trigger handlers. Calls from the web (google.script.run) pass plain data, never a
+ * Range or a trigger event, so they are ignored.
  */
 function onSubmissionsEdit(e) {
   if (!e || !e.range || typeof e.range.getSheet !== 'function') return;
-  try {
-    const sh = e.range.getSheet();
-    const formKey = Object.keys(FORMS).filter(function (k) { return FORMS[k].sheet === sh.getName(); })[0];
-    if (!formKey || e.range.getRow() < 2 || e.range.getNumRows() !== 1) return;
-    const form = FORMS[formKey];
-    const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-    const col = function (key) {
-      const c = form.columns.filter(function (x) { return x.key === key; })[0];
-      return c ? headers.indexOf(c.label) : -1;
-    };
-    const cS = col('status'), cG = col('donors_group'), cE = col('email'), cF = col('first_name');
-    if (cS < 0 || cG < 0 || cE < 0 || e.range.getColumn() !== cS + 1) return;
-    const row = sh.getRange(e.range.getRow(), 1, 1, headers.length).getValues()[0];
-    if (String(row[cS]).trim() !== APPROVED_STATUS || row[cG] !== OPTIN_HELD) return;
+  if (e.range.getRow() < 2 || e.range.getNumRows() !== 1) return;
+  try { releaseHeldOptins_(e.range.getSheet(), e.range.getRow()); }
+  catch (err) { logError_('onSubmissionsEdit', err, ''); }
+}
 
+function releaseApprovedOptins(e) {
+  if (!e || !e.triggerUid) return;
+  Object.keys(FORMS).forEach(function (k) {
+    const sh = SpreadsheetApp.getActive().getSheetByName(FORMS[k].sheet);
+    if (!sh) return;
+    try { releaseHeldOptins_(sh, null); }
+    catch (err) { logError_('releaseApprovedOptins ' + k, err, ''); }
+  });
+}
+
+/** Releases approved held rows on one tab: one row (onlyRow) or all rows (null). */
+function releaseHeldOptins_(sh, onlyRow) {
+  const formKey = Object.keys(FORMS).filter(function (k) { return FORMS[k].sheet === sh.getName(); })[0];
+  if (!formKey || sh.getLastRow() < 2) return;
+  const form = FORMS[formKey];
+  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  const col = function (key) {
+    const c = form.columns.filter(function (x) { return x.key === key; })[0];
+    return c ? headers.indexOf(c.label) : -1;
+  };
+  const cS = col('status'), cG = col('donors_group'), cE = col('email'), cF = col('first_name');
+  if (cS < 0 || cG < 0 || cE < 0) return;
+  const first = onlyRow || 2;
+  const rows = sh.getRange(first, 1, onlyRow ? 1 : sh.getLastRow() - 1, headers.length).getValues();
+  rows.forEach(function (row, i) {
+    if (String(row[cS]).trim() !== APPROVED_STATUS || row[cG] !== OPTIN_HELD) return;
     const data = { form_type: formKey, email: String(row[cE]).toLowerCase(), first_name: cF >= 0 ? String(row[cF]) : '' };
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) return;
     data.optin_link = optinLink_(data.email, formKey);
     confirmToSender_(form, data);
-    sh.getRange(e.range.getRow(), cG + 1).setValue(OPTIN_PENDING);
-  } catch (err) {
-    logError_('onSubmissionsEdit', err, '');
-  }
+    sh.getRange(first + i, cG + 1).setValue(OPTIN_PENDING);
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -1352,11 +1370,12 @@ function setup() {
   ScriptApp.newTrigger('syncMembersGroup').timeBased().everyDays(1).atHour(6).create();
   // Spam hold: lets the team release a held opt-in by setting Status to "Approved".
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'onSubmissionsEdit') ScriptApp.deleteTrigger(t);
+    if (['onSubmissionsEdit', 'releaseApprovedOptins'].indexOf(t.getHandlerFunction()) !== -1) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('onSubmissionsEdit').forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create();
+  ScriptApp.newTrigger('releaseApprovedOptins').timeBased().everyMinutes(15).create();
   webAppUrl_();
-  console.log('Setup complete. Now deploy as a web app (Deploy → New deployment → Web app).');
+  console.log('Setup complete. To publish code changes: Deploy → Manage deployments → Edit → New version (never New deployment).');
 }
 
 /** Optional: sends one test row through the Contact form path. */
