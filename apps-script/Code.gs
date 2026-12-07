@@ -630,19 +630,31 @@ function doPost(e) {
       }
       data.submitted_at = new Date();
       data.donors_group = '';
-      if (String(data.updates_opt_in || '').toLowerCase() === 'yes') {
-        // Not added yet: the person must confirm from their own inbox first (double opt-in).
-        data.donors_group = OPTIN_PENDING;
-        data.optin_link = optinLink_(data.email, data.form_type);
-      }
       data.status = 'New';
+      // Spam check runs before any opt-in link is made. Flagged submissions are still saved,
+      // but are never offered the donors@ opt-in until a team member approves the row.
+      const spam = spamCheck_(data);
+      if (spam.level !== 'ok') {
+        data.status = spam.level === 'spam' ? SPAM_STATUS : CHECK_STATUS;
+        data.notes = 'Spam check score ' + spam.score + ': ' + spam.reasons.join('; ');
+      }
+      if (String(data.updates_opt_in || '').toLowerCase() === 'yes') {
+        if (spam.level === 'ok') {
+          // Not added yet: the person must confirm from their own inbox first (double opt-in).
+          data.donors_group = OPTIN_PENDING;
+          data.optin_link = optinLink_(data.email, data.form_type);
+        } else {
+          data.donors_group = OPTIN_HELD;
+        }
+      }
       appendRow_(form, data);
     } finally {
       lock.releaseLock();
     }
 
     notifyTeam_(form, data);
-    if (CONFIG.SEND_CONFIRMATION || data.optin_link) confirmToSender_(form, data);
+    // No confirmation email to likely spam: it would confirm the address works to the sender.
+    if (data.status !== SPAM_STATUS && (CONFIG.SEND_CONFIRMATION || data.optin_link)) confirmToSender_(form, data);
     return json_({ ok: true });
   } catch (err) {
     logError_('doPost', err, e && e.postData ? e.postData.contents : '');
@@ -727,10 +739,13 @@ function saveResume_(data) {
 
 function notifyTeam_(form, data) {
   const name = (data.first_name + ' ' + data.last_name).trim();
-  const subject = form.subject + ': ' + name +
+  const flag = data.status === SPAM_STATUS ? '[Likely spam] ' : data.status === CHECK_STATUS ? '[Check: possible spam] ' : '';
+  const subject = flag + form.subject + ': ' + name +
     (data.reason ? ' (' + data.reason + ')' : data.position ? ' (' + data.position + ')' : '');
   const rows = form.columns
-    .filter(function (c) { return ['submitted_at', 'status', 'notes'].indexOf(c.key) === -1; })
+    .filter(function (c) {
+      return ['submitted_at', 'status'].indexOf(c.key) === -1 && (c.key !== 'notes' || /^Spam check/.test(String(data.notes || '')));
+    })
     .map(function (c) {
       let v = data[c.key];
       if (Array.isArray(v)) v = v.join(', ');
@@ -835,7 +850,21 @@ function optinLink_(email, formType) {
   const exp = Date.now() + OPTIN_DAYS * 24 * 3600 * 1000;
   const payload = Utilities.base64EncodeWebSafe(String(email).toLowerCase()).replace(/=+$/, '') +
     '.' + String(formType).replace(/[^a-z_]/g, '') + '.' + exp;
-  return ScriptApp.getService().getUrl() + '?optin=' + encodeURIComponent(payload + '.' + optinSign_(payload));
+  return webAppUrl_() + '?optin=' + encodeURIComponent(payload + '.' + optinSign_(payload));
+}
+
+/**
+ * The live /exec URL. Saved whenever a web request runs, so that links made from a sheet trigger
+ * (approved rows) also point to the live web app rather than a /dev test URL.
+ */
+function webAppUrl_() {
+  const props = PropertiesService.getScriptProperties();
+  const url = ScriptApp.getService().getUrl() || '';
+  if (/\/exec$/.test(url)) {
+    if (props.getProperty('WEBAPP_URL') !== url) props.setProperty('WEBAPP_URL', url);
+    return url;
+  }
+  return props.getProperty('WEBAPP_URL') || url;
 }
 
 /** Returns {email, formType} for a valid, unexpired token, otherwise null. */
@@ -915,6 +944,119 @@ function markOptinConfirmed_(t, result) {
       }
     }
   } catch (err) { logError_('markOptinConfirmed_', err, t.email); }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Spam check for form submissions                                   */
+/* ------------------------------------------------------------------ */
+// Scores each submission before anything else happens. "spam" (score >= SPAM_SCORE) and
+// "check" (score >= CHECK_SCORE) rows are saved with that Status and the reasons in Notes.
+// Neither gets a donors@ opt-in link; "spam" rows also get no confirmation email.
+// To let a held person join donors@: set the row's Status to "Approved". The onEdit trigger
+// (installed by setup()) then emails them the normal opt-in link, and they still confirm themselves.
+
+const SPAM_SCORE = 4;
+const CHECK_SCORE = 2;
+const SPAM_STATUS = 'Likely spam';
+const CHECK_STATUS = 'Check: possible spam';
+const APPROVED_STATUS = 'Approved';
+const OPTIN_HELD = 'Held: spam check';
+
+const SPAM_RULES = {
+  OWN_DOMAINS: ['pan-american.org'],
+  RISKY_LINK_DOMAINS: ['dropshare', 'wetransfer', 'we.tl', 'sendspace', 'mediafire', 'mega.nz', 'dropbox',
+    '1drv.ms', 'onedrive', 'sharepoint', 'sites.google', 'forms.gle', 'notion.site', 'canva.site', 'bit.ly',
+    'tinyurl', 'cutt.ly', 'rebrand.ly', 'is.gd', 'ow.ly', 'linktr.ee', 'pages.dev', 'workers.dev', 'web.app',
+    'firebaseapp', 'netlify.app', 'vercel.app', 'glitch.me', 'wixsite', 'webflow.io', 'weebly'],
+  THROWAWAY_EMAIL: ['.my.id', '.biz.id', '.web.id', '.xyz', '.top', '.click', '.online', '.site', '.icu',
+    '.buzz', '.monster', '.rest', '.cfd', '.sbs', 'mailinator.', 'guerrillamail', '10minutemail', 'tempmail',
+    'temp-mail', 'yopmail.', 'sharklasers.', 'trashmail', 'getnada.', 'dispostable.'],
+  // Brand names spammers impersonate in the name/organization fields.
+  IMPERSONATION: ['squarespace', 'google', 'paypal', 'microsoft', 'meta', 'facebook', 'instagram', 'godaddy',
+    'wix', 'apple', 'amazon', 'docusign'],
+  RISKY_PHRASES: ['delivery schedule', 'shipment schedule', 'shipping schedule', 'tracking number',
+    'shipment details', 'delivery address', 'clinic address', 'container number', 'bill of lading',
+    'verify your', 'your password', 'invoice attached', 'view document', 'shared a file', 'shared a document',
+    'wire transfer', 'bank details', 'gift card', 'bitcoin', 'crypto', 'usdt', 'seo', 'backlink', 'guest post',
+    'rank your website', 'web design services', 'increase traffic', 'lead generation', 'website owner',
+    'owner of this website', 'responsible for managing'],
+  TEXT_FIELDS: ['message', 'organization', 'experience', 'motivation', 'cover_letter']
+};
+
+/** Returns {level: 'ok'|'check'|'spam', score, reasons[]}. Never throws. */
+function spamCheck_(data) {
+  let score = 0;
+  const reasons = [];
+  const add = function (pts, why) { score += pts; reasons.push(why); };
+  try {
+    const text = SPAM_RULES.TEXT_FIELDS.map(function (k) { return String(data[k] || ''); }).join('\n');
+    const low = text.toLowerCase();
+    const email = String(data.email || '').toLowerCase();
+    const who = [data.first_name, data.last_name, data.organization].join(' ').toLowerCase();
+
+    const links = (text.match(/https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/gi) || []).filter(function (u) {
+      const l = u.toLowerCase();
+      return !SPAM_RULES.OWN_DOMAINS.some(function (d) { return l.indexOf(d) !== -1; });
+    });
+    if (links.length) add(2, links.length + ' outside link(s)');
+    links.forEach(function (u) {
+      const l = u.toLowerCase();
+      const r = SPAM_RULES.RISKY_LINK_DOMAINS.filter(function (d) { return l.indexOf(d) !== -1; })[0];
+      if (r) add(3, 'file-sharing or short link (' + r + ')');
+      if (/pan-?american|\bpama\b/.test(l)) add(3, 'outside link uses PAMA\'s name');
+    });
+
+    const t = SPAM_RULES.THROWAWAY_EMAIL.filter(function (x) { return email.indexOf(x) !== -1; })[0];
+    if (t) add(2, 'throwaway email domain (' + t + ')');
+    if (/\d{4,}@/.test(email)) add(1, 'long number before the @');
+
+    const brand = SPAM_RULES.IMPERSONATION.filter(function (b) { return new RegExp('\\b' + b + '\\b').test(who); })[0];
+    if (brand && !new RegExp('@([a-z0-9-]+\\.)*' + brand + '\\.').test(email)) add(3, 'claims to be ' + brand + ' from an outside email');
+
+    const hits = SPAM_RULES.RISKY_PHRASES.filter(function (p) {
+      return new RegExp('\\b' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(low);
+    });
+    if (hits.length) add(Math.min(2 * hits.length, 4), 'risky phrase(s): ' + hits.join(', '));
+
+    if (/[Ѐ-ӿ]/.test(who) && /[a-z]/.test(low)) add(1, 'mixed scripts in name');
+  } catch (err) {
+    logError_('spamCheck_', err, data && data.email);
+  }
+  const level = score >= SPAM_SCORE ? 'spam' : score >= CHECK_SCORE ? 'check' : 'ok';
+  return { level: level, score: score, reasons: reasons };
+}
+
+/**
+ * Installable onEdit trigger (created by setup()). When a team member sets Status to "Approved"
+ * on a row whose donors column says "Held: spam check", the person is sent the normal opt-in email.
+ * Only a real sheet edit can run this: calls from the web (google.script.run) pass plain data,
+ * never a Range, so they are ignored.
+ */
+function onSubmissionsEdit(e) {
+  if (!e || !e.range || typeof e.range.getSheet !== 'function') return;
+  try {
+    const sh = e.range.getSheet();
+    const formKey = Object.keys(FORMS).filter(function (k) { return FORMS[k].sheet === sh.getName(); })[0];
+    if (!formKey || e.range.getRow() < 2 || e.range.getNumRows() !== 1) return;
+    const form = FORMS[formKey];
+    const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    const col = function (key) {
+      const c = form.columns.filter(function (x) { return x.key === key; })[0];
+      return c ? headers.indexOf(c.label) : -1;
+    };
+    const cS = col('status'), cG = col('donors_group'), cE = col('email'), cF = col('first_name');
+    if (cS < 0 || cG < 0 || cE < 0 || e.range.getColumn() !== cS + 1) return;
+    const row = sh.getRange(e.range.getRow(), 1, 1, headers.length).getValues()[0];
+    if (String(row[cS]).trim() !== APPROVED_STATUS || row[cG] !== OPTIN_HELD) return;
+
+    const data = { form_type: formKey, email: String(row[cE]).toLowerCase(), first_name: cF >= 0 ? String(row[cF]) : '' };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) return;
+    data.optin_link = optinLink_(data.email, formKey);
+    confirmToSender_(form, data);
+    sh.getRange(e.range.getRow(), cG + 1).setValue(OPTIN_PENDING);
+  } catch (err) {
+    logError_('onSubmissionsEdit', err, '');
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1183,6 +1325,12 @@ function setup() {
     if (t.getHandlerFunction() === 'syncMembersGroup') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('syncMembersGroup').timeBased().everyDays(1).atHour(6).create();
+  // Spam hold: lets the team release a held opt-in by setting Status to "Approved".
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'onSubmissionsEdit') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('onSubmissionsEdit').forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create();
+  webAppUrl_();
   console.log('Setup complete. Now deploy as a web app (Deploy → New deployment → Web app).');
 }
 

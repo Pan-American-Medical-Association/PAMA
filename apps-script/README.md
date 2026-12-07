@@ -7,7 +7,8 @@ https://docs.google.com/spreadsheets/d/1Xu3_oxAGN0D-jShCKjek2CiO6KShGT5gDCniKFUg
 1. A row is added to the matching tab (Contact Us, Volunteer Applications, Work Applications, Membership Applications, Newsletter Signups).
 2. admin@pan-american.org and info@pan-american.org get an email with every answer (reply goes straight to the person).
 3. The person gets a short confirmation email.
-4. If they left "Send me PAMA news" checked, they are added to **donors@pan-american.org**.
+4. If they left "Send me PAMA news" checked, they get a confirmation link and are added to **donors@pan-american.org** only after they click it (double opt-in).
+   - **Spam check:** every submission is scored first. Rows marked **Likely spam** or **Check: possible spam** (reasons in Notes) get no opt-in link; Likely spam also gets no confirmation email, and the team email subject is tagged. To let a held person join, set their Status to **Approved**: they are then emailed the normal opt-in link.
 5. Résumés are saved to the "Résumés (website applications)" folder and linked in the row.
 
 ## One-time setup (about 10 minutes, as admin@pan-american.org)
