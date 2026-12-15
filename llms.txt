@@ -1,0 +1,39 @@
+# The Pan-American Medical Association (PAMA)
+
+> PAMA is a 501(c)(3) nonprofit coalition of clinicians, hospitals and partners delivering donated medical supplies, training and diagnostics to clinics across the Americas and the Caribbean. EIN 33-2193485. Mailing address: 600 1st Ave Ste 102 PMB 2470, Seattle, WA 98104, USA. Website: https://www.pan-american.org/
+
+PAMA works alongside healthcare professionals, academic institutions, logistics partners and community health leaders to strengthen local health systems through medical supply logistics, workforce development and knowledge exchange. The site is available in English, Spanish, Portuguese, French, Italian, German, Polish, Russian and Chinese.
+
+Key facts published on this site:
+- $3.94 million in donated medical supplies delivered through the coalition in 2025 and 2026.
+- 43,377 supply units in the August 2026 delivery, including a full pallet for maternal health.
+- 93.7% of cash spending goes directly to medical supplies.
+- Every shipment is documented with a chain-of-custody record, scored with the Solidarity Supply Index, and signed for and photographed by receiving clinicians.
+- In Aldea Pitzal, Guatemala, a community clinic's Community Impact Measure rose from 5 to 17 out of 20 between 2024 and 2026.
+
+## About and programs
+- [About PAMA](https://www.pan-american.org/about/): how PAMA works with clinicians and communities to expand healthcare access.
+- [Programs](https://www.pan-american.org/programs/): the Health Logistics Program and Solidarity Medical Impact Teams.
+- [Impact and measurement](https://www.pan-american.org/impact/): the Solidarity Supply Index and Community Impact Measure.
+- [Coalition](https://www.pan-american.org/coalition/): coalition partners, sponsored programs and donor organizations.
+- [Guatemala: Aldea Pitzal](https://www.pan-american.org/guatemala/): ultrasound, a K'iche'-language health record and urgent care with Dr. Eliseo Pelico.
+- [Philly for Cuba (P4C)](https://www.pan-american.org/philly-for-cuba/): a Philadelphia medical solidarity group fiscally sponsored by PAMA.
+
+## Get involved
+- [Donate](https://www.pan-american.org/donate/): tax-deductible gifts by PayPal, check, donor-advised fund or employer match, and donations of medical supplies.
+- [How to collect unused medical supplies from your local hospital](https://www.pan-american.org/blog/collecting-medical-supplies-from-your-local-hospital/): a 10-step guide for nurses, staff and volunteers. Also in Spanish: https://www.pan-american.org/es/blog/collecting-medical-supplies-from-your-local-hospital/
+- [Volunteer](https://www.pan-american.org/volunteer/): roles for clinicians, students, logisticians, translators and storytellers.
+- [Membership](https://www.pan-american.org/member/): join healthcare professionals working for health equity across the Americas.
+- [Contact](https://www.pan-american.org/contact/): the contact form for partnerships, supply donations and questions.
+
+## Accountability
+- [Financial transparency](https://www.pan-american.org/financial-transparency/): annual contributions, supply allocation by clinical area and how cash is spent.
+- [FAQs](https://www.pan-american.org/faqs/): how PAMA delivers ethical medical aid, uses donations and measures impact.
+- [Privacy policy](https://www.pan-american.org/privacy-transparency/)
+
+## Writing and research
+- [Blog](https://www.pan-american.org/blog/): evidence reviews and field reports.
+- [The Long Shadow of Sanctions](https://www.pan-american.org/blog/the-long-shadow-of-sanctions-how-economic-embargoes-create-health-disparities-across-generations/): an evidence review of how economic sanctions affect health across generations.
+
+## Optional
+- [Sitemap](https://www.pan-american.org/sitemap.xml)
