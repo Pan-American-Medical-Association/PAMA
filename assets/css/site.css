@@ -819,6 +819,7 @@ picture > source { display: none; }
 .pama-chat-fab:hover { transform: scale(1.07); }
 .pama-chat-fab:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
 .pama-chat-logo { width: 46px; height: 46px; object-fit: contain; border-radius: 50%; transition: transform .3s, opacity .2s; }
+.pama-chat-q { color: var(--teal); }
 .pama-chat-close { position: absolute; opacity: 0; transform: rotate(-90deg); transition: transform .3s, opacity .2s; }
 .pama-chat.is-open .pama-chat-fab { background: var(--teal-deep); }
 .pama-chat.is-open .pama-chat-fab::after { animation: none; opacity: 0; }
