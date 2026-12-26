@@ -8,6 +8,8 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  gtag('consent', 'default', { analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'] });
+  try { var pamaCc = localStorage.getItem('pama_cookie_consent'); if (pamaCc) gtag('consent', 'update', { analytics_storage: pamaCc === 'granted' ? 'granted' : 'denied' }); } catch (e) {}
   gtag('js', new Date());
   gtag('config', 'G-9LFSWGRWF2');
 </script>
@@ -71,6 +73,10 @@
 <h2>Tax-deductibility</h2>
 <p>Gifts to PAMA are tax-deductible as allowed by law. If you receive something of value in return for a payment, only the amount above that value may be deductible. Please check with your tax advisor about your own situation.</p>
 
+<h2>State registration</h2>
+<p>PAMA is registered to solicit charitable contributions in Washington, California and New Mexico.</p>
+<p><strong>Washington:</strong> The Pan-American Medical Association, located in Seattle, Washington, is registered with Washington State’s Charities Program as required by law. Additional information is available by calling 800-332-4483 or visiting <a href="https://www.sos.wa.gov/charities" target="_blank" rel="noopener">www.sos.wa.gov/charities</a>.</p>
+
 <h2>Your privacy</h2>
 <p>We do not sell donor information or use it for advertising. Our <a href="../privacy-transparency/">Privacy Policy</a> explains how we handle it.</p>
 
@@ -119,7 +125,7 @@
       </ul>
     </div>
   </div>
-  <div class="legal"><div class="wrap">&copy;2026 Pan-American Medical Association. All Rights Reserved. A registered 501(c)(3) nonprofit organization, EIN 33-2193485. Gifts are tax-deductible as allowed by law.</div></div>
+  <div class="legal"><div class="wrap">&copy;2026 Pan-American Medical Association. All Rights Reserved. A registered 501(c)(3) nonprofit organization, EIN 33-2193485. Gifts are tax-deductible as allowed by law.</div><div class="wrap legal-wa">The Pan-American Medical Association, located in Seattle, Washington, is registered with Washington State’s Charities Program as required by law. Additional information is available by calling 800-332-4483 or visiting <a href="https://www.sos.wa.gov/charities" target="_blank" rel="noopener">www.sos.wa.gov/charities</a>.</div></div>
 </footer>
 <script src="../assets/js/site.js"></script>
 <script src="../assets/js/chat.js" defer></script>

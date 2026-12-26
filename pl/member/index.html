@@ -9,6 +9,8 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  gtag('consent', 'default', { analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'] });
+  try { var pamaCc = localStorage.getItem('pama_cookie_consent'); if (pamaCc) gtag('consent', 'update', { analytics_storage: pamaCc === 'granted' ? 'granted' : 'denied' }); } catch (e) {}
   gtag('js', new Date());
   gtag('config', 'G-9LFSWGRWF2');
 </script>
@@ -175,7 +177,7 @@
 </ul>
 </div>
 </div>
-<div class="legal"><div class="wrap">©2026 Pan-American Medical Association. Wszelkie prawa zastrzeżone. Zarejestrowana organizacja non-profit 501(c)(3), EIN 33-2193485. Darowizny są odliczane od podatku (w USA) w granicach prawa.</div></div>
+<div class="legal"><div class="wrap">©2026 Pan-American Medical Association. Wszelkie prawa zastrzeżone. Zarejestrowana organizacja non-profit 501(c)(3), EIN 33-2193485. Darowizny są odliczane od podatku (w USA) w granicach prawa.</div><div class="wrap legal-wa">Pan-American Medical Association z siedzibą w Seattle w stanie Waszyngton jest zarejestrowana w programie organizacji charytatywnych stanu Waszyngton, zgodnie z wymogami prawa. Więcej informacji pod numerem 800-332-4483 lub na stronie <a href="https://www.sos.wa.gov/charities" rel="noopener" target="_blank">www.sos.wa.gov/charities</a>.</div></div>
 </footer>
 <script src="../../assets/js/site.js"></script>
 <script defer="" src="../../assets/js/chat.js"></script>

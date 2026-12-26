@@ -155,3 +155,66 @@
     }, wait);
   });
 })();
+
+// Cookie consent for visitors in Europe (EEA, UK, Switzerland).
+// Google Analytics is set to "denied" for those regions in each page's <head>
+// until the visitor accepts here. The choice is kept in this browser only.
+(function () {
+  var KEY = "pama_cookie_consent";
+  var me = document.currentScript || document.querySelector('script[src$="assets/js/site.js"]');
+  var ROOT = me ? me.getAttribute("src").replace(/assets\/js\/site\.js.*$/, "") : "/";
+  var T = {
+    en: ["Cookies on this site", "We use Google Analytics cookies to understand how visitors use our site. We do not use advertising cookies.", "Accept", "Decline", "Privacy policy"],
+    es: ["Cookies en este sitio", "Usamos cookies de Google Analytics para entender cómo se usa nuestro sitio. No usamos cookies publicitarias.", "Aceptar", "Rechazar", "Política de privacidad"],
+    pt: ["Cookies neste site", "Usamos cookies do Google Analytics para entender como nosso site é usado. Não usamos cookies de publicidade.", "Aceitar", "Recusar", "Política de privacidade"],
+    fr: ["Cookies sur ce site", "Nous utilisons des cookies Google Analytics pour comprendre comment notre site est utilisé. Nous n’utilisons pas de cookies publicitaires.", "Accepter", "Refuser", "Politique de confidentialité"],
+    it: ["Cookie su questo sito", "Usiamo i cookie di Google Analytics per capire come viene usato il nostro sito. Non usiamo cookie pubblicitari.", "Accetta", "Rifiuta", "Informativa sulla privacy"],
+    de: ["Cookies auf dieser Website", "Wir verwenden Google-Analytics-Cookies, um zu verstehen, wie unsere Website genutzt wird. Wir verwenden keine Werbe-Cookies.", "Akzeptieren", "Ablehnen", "Datenschutzerklärung"],
+    pl: ["Pliki cookie na tej stronie", "Używamy plików cookie Google Analytics, aby zrozumieć, jak korzystasz z naszej strony. Nie używamy reklamowych plików cookie.", "Akceptuję", "Odrzucam", "Polityka prywatności"],
+    ru: ["Файлы cookie на этом сайте", "Мы используем файлы cookie Google Analytics, чтобы понять, как используется наш сайт. Мы не используем рекламные файлы cookie.", "Принять", "Отклонить", "Политика конфиденциальности"],
+    zh: ["本网站使用 Cookie", "我们使用 Google Analytics Cookie 来了解访客如何使用本网站。我们不使用广告 Cookie。", "接受", "拒绝", "隐私政策"]
+  };
+  var lang = (document.documentElement.lang || "en").slice(0, 2).toLowerCase();
+  var t = T[lang] || T.en;
+
+  function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function inEurope() {
+    try {
+      var tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      return /^Europe\//.test(tz) || /^Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)$/.test(tz);
+    } catch (e) { return false; }
+  }
+  function choose(value, box) {
+    try { localStorage.setItem(KEY, value); } catch (e) {}
+    if (typeof window.gtag === "function") window.gtag("consent", "update", { analytics_storage: value });
+    box.hidden = true;
+  }
+  function show() {
+    var box = document.getElementById("pama-cc");
+    if (!box) {
+      box = document.createElement("section");
+      box.id = "pama-cc";
+      box.className = "pama-cc";
+      box.setAttribute("role", "region");
+      box.setAttribute("aria-label", t[0]);
+      var h = document.createElement("h2"); h.textContent = t[0];
+      var p = document.createElement("p"); p.textContent = t[1] + " ";
+      var a = document.createElement("a"); a.href = ROOT + "privacy-transparency/"; a.textContent = t[4];
+      p.appendChild(a);
+      var row = document.createElement("div"); row.className = "pama-cc-actions";
+      var yes = document.createElement("button"); yes.type = "button"; yes.className = "pama-cc-accept"; yes.textContent = t[2];
+      var no = document.createElement("button"); no.type = "button"; no.className = "pama-cc-decline"; no.textContent = t[3];
+      yes.addEventListener("click", function () { choose("granted", box); });
+      no.addEventListener("click", function () { choose("denied", box); });
+      row.appendChild(yes); row.appendChild(no);
+      box.appendChild(h); box.appendChild(p); box.appendChild(row);
+      document.body.appendChild(box);
+    }
+    box.hidden = false;
+  }
+  window.pamaCookieSettings = show;
+  document.querySelectorAll("[data-cookie-settings]").forEach(function (el) {
+    el.addEventListener("click", function (e) { e.preventDefault(); show(); });
+  });
+  if (!stored() && inEurope()) show();
+})();

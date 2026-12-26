@@ -9,6 +9,8 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  gtag('consent', 'default', { analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'] });
+  try { var pamaCc = localStorage.getItem('pama_cookie_consent'); if (pamaCc) gtag('consent', 'update', { analytics_storage: pamaCc === 'granted' ? 'granted' : 'denied' }); } catch (e) {}
   gtag('js', new Date());
   gtag('config', 'G-9LFSWGRWF2');
 </script>
@@ -226,7 +228,7 @@
 </ul>
 </div>
 </div>
-<div class="legal"><div class="wrap">©2026 Pan-American Medical Association. Tous droits réservés. Organisation à but non lucratif 501(c)(3) enregistrée, EIN 33-2193485. Dons déductibles des impôts dans les limites prévues par la loi (aux États-Unis).</div></div>
+<div class="legal"><div class="wrap">©2026 Pan-American Medical Association. Tous droits réservés. Organisation à but non lucratif 501(c)(3) enregistrée, EIN 33-2193485. Dons déductibles des impôts dans les limites prévues par la loi (aux États-Unis).</div><div class="wrap legal-wa">La Pan-American Medical Association, basée à Seattle (Washington), est enregistrée auprès du programme des organismes de bienfaisance de l’État de Washington, comme l’exige la loi. Pour plus d’informations, appelez le 800-332-4483 ou consultez <a href="https://www.sos.wa.gov/charities" rel="noopener" target="_blank">www.sos.wa.gov/charities</a>.</div></div>
 </footer>
 <!-- End of Year campaign pop-up -->
 <div class="pama-overlay" id="pamaOverlay"></div>

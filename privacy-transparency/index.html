@@ -8,6 +8,8 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  gtag('consent', 'default', { analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'] });
+  try { var pamaCc = localStorage.getItem('pama_cookie_consent'); if (pamaCc) gtag('consent', 'update', { analytics_storage: pamaCc === 'granted' ? 'granted' : 'denied' }); } catch (e) {}
   gtag('js', new Date());
   gtag('config', 'G-9LFSWGRWF2');
 </script>
@@ -101,6 +103,10 @@
 <li><strong>Security cookies:</strong> Cloudflare may set cookies needed to tell real visitors apart from automated bots.</li>
 </ul>
 
+<h2>Cookie choices for visitors in Europe</h2>
+<p>If you visit from the European Economic Area, the United Kingdom or Switzerland, Google Analytics cookies stay off unless you choose “Accept” in the cookie notice. If you choose “Decline” or make no choice, no analytics cookies are set. We remember your choice in your browser, and you can change it at any time.</p>
+<p><button type="button" class="btn btn-teal" data-cookie-settings>Cookie settings</button></p>
+
 <h2>Website analytics</h2>
 <p>We use Google Analytics to understand how visitors find and use our pages, such as which pages are read most and which links are clicked. Google Analytics collects information like your approximate location, device and browser type, and the pages you visit. It does not give us your name or email address. We have set Google’s consent settings so that analytics data is not used for advertising, ad personalization or ad targeting, and we do not run advertising trackers on this site. You can learn how Google handles this data at <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">How Google uses information from sites that use its services</a>, and you can opt out with the <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">Google Analytics opt-out browser add-on</a>.</p>
 
@@ -189,7 +195,7 @@
       </ul>
     </div>
   </div>
-  <div class="legal"><div class="wrap">&copy;2026 Pan-American Medical Association. All Rights Reserved. A registered 501(c)(3) nonprofit organization, EIN 33-2193485. Gifts are tax-deductible as allowed by law.</div></div>
+  <div class="legal"><div class="wrap">&copy;2026 Pan-American Medical Association. All Rights Reserved. A registered 501(c)(3) nonprofit organization, EIN 33-2193485. Gifts are tax-deductible as allowed by law.</div><div class="wrap legal-wa">The Pan-American Medical Association, located in Seattle, Washington, is registered with Washington State’s Charities Program as required by law. Additional information is available by calling 800-332-4483 or visiting <a href="https://www.sos.wa.gov/charities" target="_blank" rel="noopener">www.sos.wa.gov/charities</a>.</div></div>
 </footer>
 <script src="../assets/js/site.js"></script>
 <script src="../assets/js/chat.js" defer></script>

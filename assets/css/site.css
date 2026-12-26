@@ -221,6 +221,8 @@ th.num { text-align: right; }
 .seal img { width: 110px; }
 .legal { border-top: 1px solid rgba(255,255,255,.12); }
 .legal .wrap { display: block; padding-top: 1rem; padding-bottom: 1.5rem; }
+.legal .wrap.legal-wa { padding-top: 0; margin-top: -.75rem; font-size: .9em; }
+.legal-wa a { color: inherit; }
 @media (max-width: 800px) { .site-footer .wrap { grid-template-columns: 1fr; } }
 
 /* =========================================================
@@ -862,3 +864,17 @@ picture > source { display: none; }
 .pama-chat-fab[hidden], .pama-chat-x[hidden] { display: none; }
 .ask-page-head .wrap { padding-top: 1.6rem; padding-bottom: 1.6rem; }
 .ask-page-head h1 { margin-bottom: .4rem; }
+
+/* ---------- Cookie consent banner (visitors in Europe) ---------- */
+.pama-cc { position: fixed; left: 16px; bottom: 16px; z-index: 9500; max-width: 420px; background: var(--white); color: var(--ink); border-radius: 10px; box-shadow: 0 14px 40px -10px rgba(13,59,62,.45), 0 0 0 1px var(--line); padding: 1rem 1.1rem; font-family: var(--sans); font-size: .92rem; line-height: 1.45; }
+.pama-cc[hidden] { display: none; }
+.pama-cc h2 { font-family: var(--sans); font-size: 1rem; margin: 0 0 .35rem; color: var(--teal-deep); }
+.pama-cc p { margin: 0 0 .75rem; }
+.pama-cc a { color: var(--teal-dark); }
+.pama-cc-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.pama-cc-actions button { flex: 1 1 auto; min-height: 44px; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; padding: .55rem 1rem; }
+.pama-cc-accept { background: var(--teal-dark); color: var(--white); border: 2px solid var(--teal-dark); }
+.pama-cc-decline { background: var(--white); color: var(--teal-dark); border: 2px solid var(--teal-dark); }
+.pama-cc-actions button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 600px) { .pama-cc { left: 8px; right: 8px; bottom: 84px; max-width: none; } }
+@media print { .pama-cc { display: none; } }
