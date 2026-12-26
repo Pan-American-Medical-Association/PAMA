@@ -623,7 +623,7 @@ img[src$="step-deliver.jpg"], img[src$="step-gather.jpg"] { object-position: 50%
 .event-card > img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .event-card > div { padding: 1.25rem 1.5rem 1.5rem; }
 .event-card h3 { margin-top: .2rem; font-size: 1.5rem; }
-.event-kicker { color: var(--teal); font-weight: 700; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; margin: 0; }
+.event-kicker { color: var(--teal-dark); font-weight: 700; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; margin: 0; }
 .event-days { list-style: none; padding: 0 !important; }
 .event-days li { border-left: 3px solid var(--gold); padding-left: .75rem; margin-bottom: .6rem; }
 @media (max-width: 560px) { .org-card { grid-template-columns: 1fr; } .org-card img { max-width: 160px; } }
@@ -660,6 +660,7 @@ img[src$="p4c-volunteers.jpg"] { object-position: 50% 65%; } img[src$="p4c-books
 .form label.choice, .form label.consent { font-weight: 400; display: flex; gap: .5rem; align-items: flex-start; margin: 0; }
 .form label.choice input, .form label.consent input { width: auto; margin-top: .3rem; accent-color: var(--teal); }
 .form label.consent { background: var(--mist); padding: .7rem .8rem; border-radius: 6px; }
+.form .form-note { font-size: .85rem; color: var(--ink-soft); margin: 0; }
 .form input[type=file] { padding: .55rem; }
 .form.show-errors :invalid, .form fieldset.invalid { outline: 2px solid #b3261e; outline-offset: 2px; border-radius: 6px; }
 .form-status:empty { display: none; }
