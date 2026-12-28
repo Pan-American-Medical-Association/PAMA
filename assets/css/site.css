@@ -862,3 +862,8 @@ picture > source { display: none; }
 .pama-chat-fab[hidden], .pama-chat-x[hidden] { display: none; }
 .ask-page-head .wrap { padding-top: 1.6rem; padding-bottom: 1.6rem; }
 .ask-page-head h1 { margin-bottom: .4rem; }
+
+/* Donate page: clickable campaign option */
+.give-options a.give-link { color: #fff; font-weight: 700; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.give-options a.give-link:hover, .give-options a.give-link:focus-visible { color: var(--gold-soft, #f3e6c4); text-decoration-color: currentColor; }
+.give-options a.give-link:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 3px; }
